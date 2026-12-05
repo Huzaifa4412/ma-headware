@@ -1,31 +1,86 @@
 # MA Headware
 
-Local visual storefront prototype built with **Vite + plain HTML, CSS and JavaScript**. No UI framework. Kept in its own folder to preserve the existing workspace project.
+Static Vite storefront built with HTML, CSS and JavaScript. Sanity Studio manages the live public catalogue.
 
-## Run
+## Open locally
+
+Storefront: http://127.0.0.1:5174
+
+Sanity Studio: [hosted Studio](https://ma-headware.sanity.studio/) · http://127.0.0.1:3333 locally
+
+The storefront and Studio target Sanity project **g139r3fw**, dataset **production**. [Manage the project](https://www.sanity.io/manage/project/g139r3fw).
+
+Sign in to Studio with a Sanity account that has access to the project.
+
+## Commands
+
+Use a current Node 24 LTS runtime. Node **24.15+** is recommended for the current Sanity Studio dependencies; builds and browser checks also passed with the available local Node 24.13 runtime.
 
     npm install
     npm run dev
 
-## Build
+In another terminal:
+
+    npm --prefix studio install
+    npm run studio
+
+Static build and local preview:
 
     npm run build
     npm run preview
 
-Includes responsive layout, colour filters, searchable collection, product dialogs, persistent bag, quantity controls, copyable order details and links to order through Instagram. No live checkout, payment processing or inventory backend.
+`npm run build` also runs `scripts/prerender.mjs`, which writes one HTML file per page (home, shop, info pages, and every collection and product in Sanity) with that page's title, description and share image, so WhatsApp, Instagram and Facebook link previews show the right product.
 
-## Original imagery and content
+## Hosting (Vercel)
 
-Original images downloaded from the supplied public account: https://www.instagram.com/ma_headware/
+The site is a static build on Vercel (`vercel.json`, `.vercelignore`). Redeploy from this folder after checking the account:
 
-- Four-colour collection and Rs. 1,200 advertised price: https://www.instagram.com/p/DdZTL8uoj6-/
-- Green cap hero: https://www.instagram.com/p/DdMTKEIoqnh/
-- Product and styling montage: https://www.instagram.com/ma_headware/p/DcbOg9VI4Ak/
-- Billboard campaign: https://www.instagram.com/ma_headware/p/DcwXHVDoclc/
-- Community photo: https://www.instagram.com/ma_headware/p/Dc86QbwIbxq/
+    vercel whoami
+    vercel deploy --prod
 
-Product photos are displayed as CSS crops of the original images. Logos, embroidery and cap colours have not been redrawn. Colour names and product titles are descriptive website labels. The price is a public Instagram reference; stock, sizing and shipping charges need confirmation before a commercial launch.
+Studio content changes appear on the site without a redeploy. A product added in Studio gets its own link preview after the next deploy. Any new domain must be added to the Sanity project's CORS origins, or the site falls back to the built-in catalogue.
 
-Extracted source snapshots: instagram-source.json and more-sources.json. Download provenance: asset-manifest.json. Assets are served locally so the preview does not rely on expiring Instagram image URLs.
+Checks:
 
-Fonts: Barlow Condensed and Manrope from Google Fonts, with local system fallbacks.
+    npm test
+    npm run studio:build
+    npm --prefix studio run schema:extract
+
+To deploy Studio to Sanity hosting, sign in to a Sanity account with deploy access to the configured project and run:
+
+    cd studio
+    npx sanity deploy
+
+## Storefront
+
+- Product and collection pages, galleries, colour variants, search, filtering and sorting.
+- Product enquiry links to Instagram and to WhatsApp when configured.
+- Manage products, prices, stock, images and store details in Sanity Studio.
+
+## Hosting
+
+Publish the contents of `dist/` on a static host. Use an SPA fallback to `/index.html` for product and collection URLs. Add the deployed origin to Sanity CORS with credentials disabled so the browser can read the live catalogue. No server tokens are needed for the published storefront.
+
+## Catalogue import
+
+    npm run cms:import
+
+To import only the Velvet collection without updating other collections or store settings:
+
+    npm run cms:import -- --collection=velvet
+
+The import uses SKU fields to find existing products and leaves existing merchant edits intact. Ordinary documents use Sanity-generated IDs; only the settings singleton has a fixed ID.
+
+Image provenance: **research/new-collection-assets.json** and **asset-manifest.json**. The raw Instagram snapshots (`research/instagram-*.json`) stay local and are not committed.
+
+## Source evidence
+
+- Account: https://www.instagram.com/ma_headware/
+- Suede launch: https://www.instagram.com/ma_headware/p/DgSOKRDIXtB/
+- Suede lifestyle photo: https://www.instagram.com/ma_headware/p/DgU0l-goqrU/
+- Original four colourways: https://www.instagram.com/ma_headware/p/Df11gPKIhq_/
+- Signature lifestyle: https://www.instagram.com/ma_headware/p/Df48ObbIf_I/
+- Green hoodie campaign: https://www.instagram.com/ma_headware/p/DfmRlAuCG1s/
+- Original Signature pricing: https://www.instagram.com/p/DdZTL8uoj6-/
+
+Design: **research/design-direction.md**.

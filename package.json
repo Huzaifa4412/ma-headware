@@ -3,6 +3,23 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "scripts": { "dev": "vite --host 127.0.0.1", "build": "vite build", "preview": "vite preview --host 127.0.0.1" },
-  "devDependencies": { "vite": "^8.0.10" }
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5174",
+    "build": "vite build && node scripts/prerender.mjs",
+    "start": "vite preview",
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.mjs",
+    "studio": "npm --prefix studio run dev",
+    "studio:build": "npm --prefix studio run build",
+    "studio:schema": "npm --prefix studio run schema:extract",
+    "cms:import": "node --env-file-if-exists=.env.local scripts/import-catalog.mjs",
+    "cms:cors": "node --env-file-if-exists=.env.local scripts/configure-studio-cors.mjs"
+  },
+  "dependencies": {
+    "@sanity/client": "^7.0.0",
+    "gsap": "^3.15.1"
+  },
+  "devDependencies": {
+    "vite": "^8.0.10"
+  }
 }

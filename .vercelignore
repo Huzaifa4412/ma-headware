@@ -1,0 +1,17 @@
+# Upload only what the static storefront build needs.
+# Everything else (secrets, order data, Studio, research, screenshots) stays local.
+/*
+!package.json
+!package-lock.json
+!index.html
+!vercel.json
+!vite.config.js
+!sanity-project.json
+!src
+!public
+!server
+server/*
+!server/catalog.mjs
+!scripts
+scripts/*
+!scripts/prerender.mjs

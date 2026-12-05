@@ -1,4 +1,30 @@
 node_modules/
 dist/
 .DS_Store
-*.zip
+
+# Secrets: never commit. .env.example (no values) is the template.
+.env
+.env.*
+.env*
+!.env.example
+studio/.env
+
+# Studio build output and local cache
+studio/node_modules/
+studio/dist/
+studio/.sanity/
+
+# Old local order store (orders + receipt secret)
+data/
+*.sqlite*
+
+# Vercel CLI link
+.vercel/
+
+# Local working files: screenshots, browser-tool state and raw Instagram scrapes
+output/
+.playwright-cli/
+instagram-source.json
+more-sources.json
+research/instagram-*.json
+research/page-*.yml

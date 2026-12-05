@@ -1,4 +1,14 @@
 node_modules/
 dist/
 .DS_Store
-*.zip
+.env
+.env.*
+!.env.example
+studio/.env
+studio/node_modules/
+studio/dist/
+/data/
+*.sqlite*
+output/qa-*.json
+
+.vercel/

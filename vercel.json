@@ -1,0 +1,10 @@
+{
+  "framework": "vite",
+  "outputDirectory": "dist",
+  "regions": ["bom1"],
+  "routes": [
+    {"src": "/api/(.*)", "dest": "/api/index?__ma_path=$1"},
+    {"handle": "filesystem"},
+    {"src": "/.*", "dest": "/index.html"}
+  ]
+}

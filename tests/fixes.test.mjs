@@ -61,3 +61,36 @@ test('page SEO uses product details and absolute share images', () => {
   assert.equal(shareImageURL('/images/cap.jpg', 'https://shop.example'), 'https://shop.example/images/cap.jpg');
   assert.match(shareImageURL('https://cdn.sanity.io/images/x/y/a.jpg', 'https://shop.example'), /^https:\/\/cdn\.sanity\.io\/.+\?w=1200/);
 });
+
+test('WhatsApp order hand-off carries the product, quantity, price and link', async () => {
+  const {orderMessage, orderLink, formatPhone, clampQuantity, pageMessage} = await import('../src/lib/whatsapp.js');
+  const p = productWith({price: 1200, compareAtPrice: 1500, sku: 'MA-NAVY', stockQuantity: 3});
+  const settings = {paymentMethods: [{title: 'Cash on delivery', enabled: true}, {title: 'Bank transfer', enabled: false}]};
+  const text = orderMessage(p, {quantity: 2, url: 'https://shop.example/products/cap', settings});
+  assert.match(text, /\*Cap — Black\*/);
+  assert.match(text, /SKU: MA-NAVY/);
+  assert.match(text, /Quantity: 2/);
+  assert.match(text, /Price: Rs\. 1,200 each, Rs\. 2,400 total \(20% OFF\)/);
+  assert.match(text, /Link: https:\/\/shop\.example\/products\/cap/);
+  assert.match(text, /Payment \(Cash on delivery\): /);
+
+  assert.equal(clampQuantity(9, p), 3, 'quantity is capped at the stock left');
+  assert.equal(clampQuantity(0, p), 1);
+  assert.equal(formatPhone('+92 331 8731586'), '+92 331 8731586');
+
+  const link = orderLink('+92 331 8731586', p, {quantity: 1});
+  assert.ok(link.startsWith('https://wa.me/923318731586?text='));
+  assert.match(decodeURIComponent(link.split('?text=')[1]), /Quantity: 1/);
+
+  const soldOut = productWith({price: 1200, stockStatus: 'sold-out'});
+  assert.match(orderMessage(soldOut), /coming back in stock/);
+  assert.match(orderMessage(productWith({})), /Price: please confirm/);
+  assert.match(pageMessage({kind: 'collection', title: 'The Velvet Collection'}), /looking at The Velvet Collection\./);
+});
+
+test('the WhatsApp number falls back to the built-in one when Studio leaves it empty', () => {
+  const catalog = normalizeCatalogData({products: [], settings: {whatsappNumber: null}}, 'sanity');
+  assert.equal(catalog.settings.whatsappNumber, '+92 331 8731586');
+  const custom = normalizeCatalogData({products: [], settings: {whatsappNumber: '+92 300 1234567'}}, 'sanity');
+  assert.equal(custom.settings.whatsappNumber, '+92 300 1234567');
+});

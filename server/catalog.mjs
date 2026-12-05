@@ -561,7 +561,8 @@ function normalizeSettings(raw, source) {
     storeName: cleanString(merged.storeName) || defaults.storeName,
     tagline: cleanString(merged.tagline) || defaults.tagline,
     instagram: cleanString(merged.instagram) || defaults.instagram,
-    whatsappNumber: cleanString(merged.whatsappNumber) || '',
+    // Every order button uses this number, so an empty Studio field falls back to the built-in one.
+    whatsappNumber: cleanString(raw?.whatsappNumber) || defaults.whatsappNumber || '',
     supportEmail: cleanString(merged.supportEmail) || '',
     currency: cleanString(merged.currency) || defaults.currency,
     shippingCharge:

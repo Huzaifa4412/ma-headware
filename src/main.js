@@ -31,6 +31,7 @@ import {
   resolveSeo,
   shareImageURL,
 } from './lib/seo.js';
+import {clampQuantity, formatPhone, orderLink, pageMessage, sizingLink} from './lib/whatsapp.js';
 
 const $ = (selector) => document.querySelector(selector);
 const PDP_IMAGE_SIZES = '(max-width: 900px) 100vw, 60vw';
@@ -44,6 +45,7 @@ let routeVersion = 0;
 let shopFilter = 'all';
 let sort = 'featured';
 let currentPdp = null;
+let pdpQuantity = 1;
 let activeHeroLook = 0;
 
 const product = (id) =>
@@ -555,7 +557,7 @@ function renderSpecsSection(specifications) {
   );
 }
 
-function renderSizeAndFitSection(sizeAndFit, igUrl, waUrl) {
+function renderSizeAndFitSection(sizeAndFit, helpUrl) {
   const rows = [
     ['Overview', sizeAndFit?.fitSummary],
     ['Circumference', sizeAndFit?.sizeRange],
@@ -582,10 +584,8 @@ function renderSizeAndFitSection(sizeAndFit, igUrl, waUrl) {
       : '') +
     (sizeAndFit?.fitNotes ? '<p class="pdp-fit-note">' + e(sizeAndFit.fitNotes) + '</p>' : '') +
     '<p class="pdp-help-links">Need sizing help? <a href="' +
-    e(safeURL(igUrl)) +
-    '" target="_blank" rel="noopener noreferrer">Ask MA on Instagram</a>' +
-    (waUrl ? ' <a href="' + e(safeURL(waUrl)) + '" target="_blank" rel="noopener noreferrer">WhatsApp</a>' : '') +
-    '</p></details>'
+    e(safeURL(helpUrl)) +
+    '" target="_blank" rel="noopener noreferrer">Ask MA on WhatsApp</a></p></details>'
   );
 }
 
@@ -678,10 +678,14 @@ async function productPage(slug, version) {
     ? Math.max(8, Math.min(100, Math.round((p.stockQuantity / Math.max(p.stockQuantity, p.urgency?.lowStockThreshold || 10, 10)) * 100)))
     : 35;
   const bodyHTML = portableText(p.body);
-  const waHref = whatsappURL(
-    catalog.settings.whatsappNumber,
-    'Hi MA Headware, I would like to enquire about ' + p.name + ' (' + p.colour + ').',
-  );
+  pdpQuantity = 1;
+  const productPageURL = location.origin + '/products/' + p.slug;
+  // Falls back to Instagram only if no WhatsApp number is configured at all.
+  const orderHref =
+    orderLink(catalog.settings.whatsappNumber, p, {quantity: 1, url: productPageURL, settings: catalog.settings}) ||
+    catalog.settings.instagram;
+  const sizingHref = sizingLink(catalog.settings.whatsappNumber, p, productPageURL) || catalog.settings.instagram;
+  const orderLabel = soldOut ? 'Ask about a restock' : p.price === null ? 'Ask the price on WhatsApp' : 'Order on WhatsApp';
   const primaryItem = galleryItems[0] || {url: p.image, alt: p.name + ' — ' + p.colour, caption: '', crop: p.crop};
   const pdpData = {product: p, galleryItems, collection, variants, relatedProducts: related};
 
@@ -757,7 +761,7 @@ async function productPage(slug, version) {
     (p.price === null
       ? '<p class="price-note">' +
         (p.collection === 'velvet'
-          ? 'Premium velvet edition. Message us on Instagram to confirm pricing and reserve yours.'
+          ? 'Premium velvet edition. Message us on WhatsApp to confirm pricing and reserve yours.'
           : 'The new drop is here. Message us for the confirmed price and availability.') +
         '</p>'
       : '') +
@@ -808,26 +812,26 @@ async function productPage(slug, version) {
       ? '<p class="sizing-note">' +
         e(p.sizeAndFit.fitSummary) +
         ' <a href="' +
-        e(safeURL(catalog.settings.instagram)) +
-        '" target="_blank" rel="noopener noreferrer">Ask MA on Instagram</a></p>'
+        e(safeURL(sizingHref)) +
+        '" target="_blank" rel="noopener noreferrer">Ask MA on WhatsApp</a></p>'
       : '<p class="sizing-note">For sizing or fit guidance, <a href="' +
-        e(safeURL(catalog.settings.instagram)) +
-        '" target="_blank" rel="noopener noreferrer">ask MA on Instagram</a></p>') +
-    '<div class="pdp-unavailable-actions"><a class="button primary wide" href="' +
-        e(safeURL(catalog.settings.instagram)) +
-        '" target="_blank" rel="noopener noreferrer">' +
-        (soldOut ? 'Ask about a restock' : 'Enquire on Instagram') +
-        ' ' +
-        icon('diagonal') +
-        '</a>' +
-        (waHref
-          ? '<a class="button secondary wide" href="' +
-            e(safeURL(waHref)) +
-            '" target="_blank" rel="noopener noreferrer">Message on WhatsApp ' +
-            icon('diagonal') +
-            '</a>'
-          : '') +
-        '</div>' +
+        e(safeURL(sizingHref)) +
+        '" target="_blank" rel="noopener noreferrer">ask MA on WhatsApp</a></p>') +
+    '<div class="pdp-purchase pdp-order">' +
+    (soldOut
+      ? ''
+      : '<div class="quantity-control large" role="group" aria-label="Quantity">' +
+        '<button type="button" data-qty-step="-1" aria-label="Decrease quantity">−</button>' +
+        '<span id="pdp-qty" aria-live="polite">1</span>' +
+        '<button type="button" data-qty-step="1" aria-label="Increase quantity">+</button></div>') +
+    '<a class="button primary" data-wa-order href="' +
+    e(safeURL(orderHref)) +
+    '" target="_blank" rel="noopener noreferrer">' +
+    e(orderLabel) +
+    ' ' +
+    icon('whatsapp') +
+    '</a></div>' +
+    '<p class="pdp-order-note">Opens WhatsApp with this cap, quantity and price already written. MA Headware replies to confirm availability and the delivery charge.</p>' +
     '<div class="pdp-service"><span>' +
     icon('truck') +
     ' ' +
@@ -847,7 +851,7 @@ async function productPage(slug, version) {
         '</ul></details>'
       : '') +
     renderSpecsSection(p.specifications) +
-    renderSizeAndFitSection(p.sizeAndFit, catalog.settings.instagram, waHref) +
+    renderSizeAndFitSection(p.sizeAndFit, sizingHref) +
     renderCareSection(p.careInstructions) +
     renderShippingSection(p.shippingAndReturns) +
     '</div>' +
@@ -865,9 +869,13 @@ async function productPage(slug, version) {
     priceBlock(p) +
     (!soldOut && p.urgency?.enabled && p.urgency?.badgeText ? ' · ' + e(p.urgency.badgeText) : '') +
     '</span></div>' +
-    '<a class="button primary" href="' +
-        e(safeURL(catalog.settings.instagram)) +
-        '" target="_blank" rel="noopener noreferrer">Enquire</a>' +
+    '<a class="button primary" data-wa-order href="' +
+    e(safeURL(orderHref)) +
+    '" target="_blank" rel="noopener noreferrer">' +
+    (soldOut ? 'Ask' : 'Order') +
+    ' ' +
+    icon('whatsapp') +
+    '</a>' +
     '</div>' +
     (related.length
       ? '<section class="section related"><div class="section-heading"><div><p class="atelier-tag">More from the atelier</p><h2>Also in rotation.</h2></div><a href="/shop" data-link class="text-link">All caps</a></div><div class="product-grid">' +
@@ -887,6 +895,11 @@ function notFound() {
     '</a></section>'
   );
 }
+
+const whatsappSuffix = () => {
+  const phone = formatPhone(catalog.settings.whatsappNumber);
+  return phone ? ' (' + phone + ')' : '';
+};
 
 function information(path) {
   const pages = {
@@ -912,7 +925,7 @@ function information(path) {
         ],
         [
           'Fit, returns & exchanges',
-          'Please confirm sizing with MA Headware before ordering. Contact @ma_headware to agree return or exchange arrangements. No return window or eligibility promise has been published on this website.',
+          'Please confirm sizing with MA Headware before ordering. Message MA Headware on WhatsApp' + whatsappSuffix() + ' to agree return or exchange arrangements. No return window or eligibility promise has been published on this website.',
         ],
       ],
     },
@@ -930,11 +943,11 @@ function information(path) {
         ],
         [
           'Your browser',
-          'This catalogue does not collect payment or delivery details. If you contact MA Headware through Instagram or WhatsApp, that service handles your messages.',
+          'This catalogue does not collect payment or delivery details. Order buttons open WhatsApp with the product details written in; anything you send there, such as your name and address, goes through WhatsApp to MA Headware.',
         ],
         [
           'Questions or removal requests',
-          'Contact MA Headware through the official @ma_headware Instagram account for questions about an order or requests concerning your data.',
+          'Message MA Headware on WhatsApp' + whatsappSuffix() + ' for questions about an order or requests concerning your data.',
         ],
       ],
     },
@@ -960,7 +973,7 @@ function information(path) {
         ],
         [
           'Support',
-          'For sizing, availability, cancellations, returns or exchanges, contact @ma_headware on Instagram before dispatch whenever possible.',
+          'For sizing, availability, cancellations, returns or exchanges, message MA Headware on WhatsApp' + whatsappSuffix() + ' before dispatch whenever possible.',
         ],
       ],
     },
@@ -1009,6 +1022,45 @@ function updateSeo(seo, noIndex = false) {
   }
 }
 
+// Floating chat button and footer link: the message follows the page being viewed.
+function updateWhatsAppLinks(path, {collection = null, product = null} = {}) {
+  const number = catalog?.settings?.whatsappNumber;
+  const float = $('#wa-float');
+  const footer = $('#footer-whatsapp');
+  const href = (message) => whatsappURL(number, message);
+  const url = location.origin + path;
+  let context = {kind: 'home'};
+  if (collection) context = {kind: 'collection', title: collection.title, url};
+  else if (path === '/shop') context = {kind: 'shop', url};
+  else if (INFO_PAGE_SEO[path]) context = {kind: 'info', title: INFO_PAGE_SEO[path].metaTitle.replace(/ — MA Headware$/, '')};
+  const pageHref = href(pageMessage(context));
+
+  if (float) {
+    // Product pages already have their own order buttons (and a mobile order bar).
+    float.hidden = !pageHref || Boolean(product);
+    if (pageHref) float.href = pageHref;
+  }
+  if (footer && pageHref) {
+    footer.href = href(pageMessage({kind: 'home'}));
+    footer.textContent = 'WhatsApp ' + formatPhone(number);
+    footer.hidden = false;
+  }
+}
+
+function updateOrderQuantity(step) {
+  const p = currentPdp?.product;
+  if (!p) return;
+  pdpQuantity = clampQuantity(pdpQuantity + step, p);
+  const qtyEl = $('#pdp-qty');
+  if (qtyEl) qtyEl.textContent = String(pdpQuantity);
+  const href = orderLink(catalog.settings.whatsappNumber, p, {
+    quantity: pdpQuantity,
+    url: location.origin + '/products/' + p.slug,
+    settings: catalog.settings,
+  });
+  if (href) document.querySelectorAll('[data-wa-order]').forEach((a) => a.setAttribute('href', href));
+}
+
 function startCountdown() {
   clearInterval(countdownTimer);
   const el = document.getElementById('pdp-countdown');
@@ -1038,6 +1090,7 @@ async function render({flipState = null, flipId = null} = {}) {
   let html = '';
   let routeSeo = null;
   let forceNoIndex = false;
+  let routeCollection = null;
   currentPdp = null;
 
   if (path === '/') {
@@ -1048,6 +1101,7 @@ async function render({flipState = null, flipId = null} = {}) {
   } else if (collectionRoute) {
     const key = collectionRoute[1];
     const col = catalog.collections.find((c) => c.key === key);
+    routeCollection = col || null;
     html = col ? shopPage(key) : notFound();
     routeSeo = col ? collectionSeo(col) : NOT_FOUND_SEO;
     forceNoIndex = !col;
@@ -1073,6 +1127,7 @@ async function render({flipState = null, flipId = null} = {}) {
   cleanupRouteMotion();
   $('#main').innerHTML = html;
   updateSeo(routeSeo, forceNoIndex);
+  updateWhatsAppLinks(path, {collection: routeCollection, product: currentPdp?.product});
   startCountdown();
 
   document
@@ -1211,6 +1266,10 @@ document.addEventListener('click', async (event) => {
       if (secMeta) secMeta.textContent = look.meta;
       animateHeroLookSwap(heroEl);
     }
+  }
+  if (button.dataset.qtyStep) {
+    updateOrderQuantity(Number(button.dataset.qtyStep));
+    return;
   }
   if (button.dataset.filter) {
     shopFilter = button.dataset.filter;

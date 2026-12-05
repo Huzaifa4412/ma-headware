@@ -30,10 +30,16 @@ export const storeSettings = defineType({
     }),
     defineField({
       name: 'whatsappNumber',
-      title: 'WhatsApp support number',
+      title: 'WhatsApp order number',
       type: 'string',
       group: 'brand',
-      description: 'Optional WhatsApp number for sizing, availability, and order support.',
+      description:
+        'Every "Order on WhatsApp" button opens a chat with this number, with the cap, quantity and price filled in. ' +
+        'International format, e.g. +92 331 8731586. Left empty, the site uses +92 331 8731586.',
+      validation: (rule) =>
+        rule.custom((value) =>
+          !value || /^\+?[\d\s-]{10,16}$/.test(value) ? true : 'Use digits in international format, e.g. +92 331 8731586',
+        ),
     }),
     defineField({
       name: 'supportEmail',

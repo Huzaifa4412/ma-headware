@@ -1,10 +1,34 @@
 {
   "framework": "vite",
   "outputDirectory": "dist",
-  "regions": ["bom1"],
+  "regions": [
+    "bom1"
+  ],
   "routes": [
-    {"src": "/api/(.*)", "dest": "/api/index?__ma_path=$1"},
-    {"handle": "filesystem"},
-    {"src": "/.*", "dest": "/index.html"}
+    {
+      "src": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "ma-headware\\.vercel\\.app"
+        }
+      ],
+      "status": 307,
+      "headers": {
+        "Location": "https://ma-headware-hassan-09bb.vercel.app/$1",
+        "X-Robots-Tag": "noindex, nofollow"
+      }
+    },
+    {
+      "src": "/api/(.*)",
+      "dest": "/api/index?__ma_path=$1"
+    },
+    {
+      "handle": "filesystem"
+    },
+    {
+      "src": "/.*",
+      "dest": "/index.html"
+    }
   ]
 }

@@ -15,7 +15,7 @@ studio/dist/
 studio/.sanity/
 
 # Old local order store (orders + receipt secret)
-data/
+/data/
 *.sqlite*
 
 # Vercel CLI link

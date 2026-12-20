@@ -1,3 +1,5 @@
+import {SITE_ORIGIN} from './seo.js';
+const pageOrigin = globalThis.location?.origin || SITE_ORIGIN;
 export const money = (n) =>
   n === null || n === undefined ? 'Price on request' : 'Rs. ' + Number(n).toLocaleString('en-PK');
 
@@ -9,8 +11,8 @@ export const icon = (name) => '<svg aria-hidden="true"><use href="#' + escapeHTM
 export function safeURL(value) {
   if (!value) return '#';
   try {
-    const u = new URL(value, location.origin);
-    return u.protocol === 'https:' || u.origin === location.origin ? u.href : '#';
+    const u = new URL(value, pageOrigin);
+    return u.protocol === 'https:' || u.origin === pageOrigin ? u.href : '#';
   } catch {
     return '#';
   }
@@ -156,8 +158,8 @@ export function richTextLink(value) {
   if (!raw) return null;
   if (/^(mailto|tel):/i.test(raw)) return {href: raw, kind: 'contact'};
   try {
-    const u = new URL(raw, location.origin);
-    if (u.origin === location.origin) return {href: u.pathname + u.search + u.hash, kind: 'internal'};
+    const u = new URL(raw, pageOrigin);
+    if (u.origin === pageOrigin) return {href: u.pathname + u.search + u.hash, kind: 'internal'};
     if (u.protocol === 'https:' || u.protocol === 'http:') return {href: u.href, kind: 'external'};
   } catch {
     // fall through

@@ -23,7 +23,7 @@ import {
   initHeaderScrollState,
 } from './lib/motion.js';
 import {
-  INFO_PAGE_SEO,
+  SITE_ORIGIN, INFO_PAGE_SEO,
   SHOP_SEO,
   NOT_FOUND_SEO,
   collectionSeo,
@@ -34,6 +34,8 @@ import {
 import {clampQuantity, formatPhone, orderLink, pageMessage, sizingLink} from './lib/whatsapp.js';
 
 import {setupCheckout} from './lib/checkout.js';
+
+import {answers, guide, schemaFor} from './lib/discovery.js';
 
 const $ = (selector) => document.querySelector(selector);
 const PDP_IMAGE_SIZES = '(max-width: 900px) 100vw, 60vw';
@@ -137,7 +139,7 @@ function getHeroLooks() {
       caption: 'Black velvet front crown paired with deep burgundy panels and raised metallic gold embroidery.',
       href: '/products/' + (royale?.slug || 'ma-royale-burgundy'),
       flipSlug: royale?.slug || 'ma-royale-burgundy',
-      stageImage: matchMedia('(max-width: 640px)').matches ? '/images/velvet-maroon-lifestyle-640.webp' : '/images/velvet-maroon-lifestyle-1280.webp',
+      stageImage: '/images/velvet-maroon-lifestyle-1280.webp',
       stageAlt: 'MA Royale Burgundy velvet cap worn in darkroom lookbook',
       insetImage: '/images/velvet-maroon-original-960.webp',
       insetAlt: 'MA Royale Burgundy studio detail',
@@ -223,7 +225,7 @@ function home() {
     '</div>' +
     '</div>' +
     '<h1>' +
-    '<span class="hero-title-mask"><span class="hero-title-line">Wear your</span></span>' +
+    '<span class="hero-title-mask"><span class="hero-title-line">Wear your </span></span>' +
     '<span class="hero-title-mask"><span class="hero-title-line hero-title-line--gold">statement.</span></span>' +
     '</h1>' +
     '<p class="hero-lead" id="hero-look-caption">' +
@@ -246,11 +248,13 @@ function home() {
     '" data-link' +
     (look.flipSlug ? ' data-flip-id="product-' + e(look.flipSlug) + '"' : '') +
     '>' +
+    '<picture><source id="hero-mobile" media="(max-width: 640px)" srcset="' +
+    e(idx === 0 ? '/images/velvet-maroon-lifestyle-640.webp' : look.stageImage) + '">' +
     '<img id="hero-stage-img" class="hero-stage-img" src="' +
     e(look.stageImage) +
     '" alt="' +
     e(look.stageAlt) +
-    '" fetchpriority="high" data-hero-swap>' +
+    '" fetchpriority="high" data-hero-swap></picture>' +
     '</a>' +
     '<a class="hero-secondary-card" id="hero-secondary-link" href="' +
     e(look.href) +
@@ -450,7 +454,7 @@ function shopPage(collectionKey) {
         '"></div></div>'
       : pageHeading(
           'Catalogue',
-          'All headwear.',
+          'Baseball caps in Pakistan',
           e(
             catalog.collections.map((col) => col.title.replace(/^The\s+|\s+Collection$/gi, '')).join(', ') +
               ' silhouettes in daily rotation.',
@@ -682,7 +686,7 @@ async function productPage(slug, version) {
     : 35;
   const bodyHTML = portableText(p.body);
   pdpQuantity = 1;
-  const productPageURL = location.origin + '/products/' + p.slug;
+  const productPageURL = SITE_ORIGIN + '/products/' + p.slug;
   // Falls back to Instagram only if no WhatsApp number is configured at all.
   const orderHref =
     orderLink(catalog.settings.whatsappNumber, p, {quantity: 1, url: productPageURL, settings: catalog.settings}) ||
@@ -746,7 +750,7 @@ async function productPage(slug, version) {
     (hasDiscount && p.discount?.label ? '<span class="pdp-discount-badge">' + e(p.discount.label) + '</span>' : '') +
     (p.sku ? '<span class="pdp-sku">' + e(p.sku) + '</span>' : '') +
     '</div><h1>' +
-    e(p.name) +
+    e(p.name + (p.collection === 'velvet' ? ' Velvet Cap' : p.colour ? ' — ' + p.colour : '')) +
     '</h1>' +
     (p.subtitle ? '<p class="pdp-subtitle">' + e(p.subtitle) + '</p>' : '') +
     '<div class="pdp-colour-row"><span class="pdp-colour">' +
@@ -821,6 +825,7 @@ async function productPage(slug, version) {
       : '<p class="sizing-note">For sizing or fit guidance, <a href="' +
         e(safeURL(sizingHref)) +
         '" target="_blank" rel="noopener noreferrer">ask MA on WhatsApp</a></p>') +
+    '<a class="text-link" data-link href="/cap-size-guide">How to measure your cap size</a>' +
     '<div class="pdp-purchase pdp-order">' +
     (soldOut
       ? ''
@@ -995,17 +1000,29 @@ function information(path) {
 
 function updateSeo(seo, noIndex = false) {
   const meta = resolveSeo(seo, catalog?.settings?.defaultSeo);
-  const url = location.origin + location.pathname;
+  const path = location.pathname;
+  const url = SITE_ORIGIN + path;
+  const p = currentPdp?.product;
+  const col = catalog.collections.find(c => path === '/collections/' + c.key);
+  document.querySelector('#page-schema')?.remove();
+  if (!noIndex && !meta.noIndex) {
+    const script = document.createElement('script');
+    script.id = 'page-schema';
+    script.type = 'application/ld+json';
+    script.textContent = JSON.stringify(schemaFor(path, catalog, meta, p, col));
+    document.head.append(script);
+  }
 
   document.title = meta.title;
   const setMeta = (selector, attr, value) => {
     const el = document.querySelector(selector);
     if (el && value) el.setAttribute(attr, value);
   };
+  setMeta('meta[property="og:type"]', 'content', p ? 'product' : 'website');
   setMeta('meta[name="description"]', 'content', meta.description);
   setMeta('meta[property="og:title"]', 'content', meta.title);
   setMeta('meta[property="og:description"]', 'content', meta.description);
-  setMeta('meta[property="og:image"]', 'content', shareImageURL(meta.image, location.origin));
+  setMeta('meta[property="og:image"]', 'content', shareImageURL(meta.image, SITE_ORIGIN));
   setMeta('meta[property="og:image:alt"]', 'content', meta.imageAlt);
   // Pages written by scripts/prerender.mjs already carry these two; add them in dev and for new products.
   const ensure = (selector, tag, attrs) => {
@@ -1091,6 +1108,25 @@ async function render({flipState = null, flipId = null} = {}) {
   } catch {
     path = '';
   }
+  const page = await renderPage(path, catalog, version);
+  if (!page || version !== routeVersion) return;
+  const {html,routeSeo,forceNoIndex,routeCollection} = page;
+  cleanupRouteMotion();
+  const offline = catalog.source === 'local'
+    ? '<p class="catalog-notice" role="status">Live prices and cart are temporarily unavailable. <button data-retry>Retry</button></p>'
+    : '';
+  $('#main').innerHTML = offline + html;
+  updateSeo(routeSeo, forceNoIndex);
+  updateWhatsAppLinks(path, {collection: routeCollection, product: currentPdp?.product});
+  startCountdown();
+  document.querySelectorAll('#navigation a')
+    .forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === path ? 'page' : 'false'));
+  initRouteMotion({path, flipState, flipId});
+}
+
+// Build pages sequentially, sharing the same templates as browser navigation.
+export async function renderPage(path, data, version = routeVersion) {
+  catalog = data;
   const collectionRoute = path.match(/^\/collections\/([^/]+)$/);
   const productRoute = path.match(/^\/products\/([^/]+)$/);
   let html = '';
@@ -1120,6 +1156,9 @@ async function render({flipState = null, flipId = null} = {}) {
     const p = result.pdp?.product;
     routeSeo = p ? productSeo(p) : NOT_FOUND_SEO;
     forceNoIndex = !p;
+  } else if (path === '/cap-size-guide') {
+    html = guide(catalog);
+    routeSeo = INFO_PAGE_SEO[path];
   } else if (['/delivery', '/privacy', '/terms'].includes(path)) {
     html = information(path);
     routeSeo = INFO_PAGE_SEO[path];
@@ -1129,21 +1168,7 @@ async function render({flipState = null, flipId = null} = {}) {
     forceNoIndex = true;
   }
 
-  if (version !== routeVersion) return;
-  cleanupRouteMotion();
-  const offline = catalog.source === 'local'
-    ? '<p class="catalog-notice" role="status">Live prices and cart are temporarily unavailable. <button data-retry>Retry</button></p>'
-    : '';
-  $('#main').innerHTML = offline + html;
-  updateSeo(routeSeo, forceNoIndex);
-  updateWhatsAppLinks(path, {collection: routeCollection, product: currentPdp?.product});
-  startCountdown();
-
-  document
-    .querySelectorAll('#navigation a')
-    .forEach((a) => a.setAttribute('aria-current', a.getAttribute('href') === path ? 'page' : 'false'));
-
-  initRouteMotion({path, flipState, flipId});
+  return {html: html + answers(path, catalog), routeSeo, forceNoIndex, routeCollection, product: currentPdp?.product};
 }
 
 async function navigate(href) {
@@ -1203,7 +1228,9 @@ function renderSearch() {
     : '<p class="empty-search">No caps found. Try velvet, burgundy, mocha or navy.</p>';
 }
 
+if (typeof document !== 'undefined') {
 document.addEventListener('click', async (event) => {
+  if (!catalog) return;
   const link = event.target.closest('a[data-link]');
   if (link && !event.ctrlKey && !event.metaKey && !event.shiftKey && event.button === 0) {
     event.preventDefault();
@@ -1258,6 +1285,7 @@ document.addEventListener('click', async (event) => {
       }
       const stageImg = $('#hero-stage-img');
       if (stageImg) {
+        $('#hero-mobile').srcset = nextIdx === 0 ? '/images/velvet-maroon-lifestyle-640.webp' : look.stageImage;
         stageImg.setAttribute('src', look.stageImage);
         stageImg.setAttribute('alt', look.stageAlt);
       }
@@ -1327,6 +1355,7 @@ document.addEventListener('change', async (event) => {
 });
 
 $('#search-open').addEventListener('click', () => {
+  if (!catalog) return;
   renderSearch();
   openDialog($('#search-dialog'));
   $('#search-input').focus();
@@ -1367,6 +1396,7 @@ try {
   catalog = await getCatalog();
   if (catalog.source !== 'local') setupCheckout(catalog, openDialog, () => pdpQuantity);
   await render();
+
 } catch (error) {
   $('#main').innerHTML =
     '<section class="section narrow">' +
@@ -1375,4 +1405,6 @@ try {
     icon('arrow') +
     '</button></section>';
   console.error(error.message);
+}
+
 }

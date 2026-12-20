@@ -76,10 +76,10 @@ test('WhatsApp order hand-off carries the product, quantity, price and link', as
 
   assert.equal(clampQuantity(9, p), 3, 'quantity is capped at the stock left');
   assert.equal(clampQuantity(0, p), 1);
-  assert.equal(formatPhone('+92 331 8731586'), '+92 331 8731586');
+  assert.equal(formatPhone('+92 346 1263386'), '+92 346 1263386');
 
-  const link = orderLink('+92 331 8731586', p, {quantity: 1});
-  assert.ok(link.startsWith('https://wa.me/923318731586?text='));
+  const link = orderLink('+92 346 1263386', p, {quantity: 1});
+  assert.ok(link.startsWith('https://wa.me/923461263386?text='));
   assert.match(decodeURIComponent(link.split('?text=')[1]), /Quantity: 1/);
 
   const soldOut = productWith({price: 1200, stockStatus: 'sold-out'});
@@ -90,7 +90,7 @@ test('WhatsApp order hand-off carries the product, quantity, price and link', as
 
 test('the WhatsApp number falls back to the built-in one when Studio leaves it empty', () => {
   const catalog = normalizeCatalogData({products: [], settings: {whatsappNumber: null}}, 'sanity');
-  assert.equal(catalog.settings.whatsappNumber, '+92 331 8731586');
+  assert.equal(catalog.settings.whatsappNumber, '+92 346 1263386');
   const custom = normalizeCatalogData({products: [], settings: {whatsappNumber: '+92 300 1234567'}}, 'sanity');
   assert.equal(custom.settings.whatsappNumber, '+92 300 1234567');
 });

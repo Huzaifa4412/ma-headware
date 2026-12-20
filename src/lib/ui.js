@@ -18,16 +18,16 @@ export function safeURL(value) {
 
 export function whatsappURL(number, text = '') {
   const digits = String(number || '').replace(/\D+/g, '');
-  if (!digits) return null;
+  if (!/^[1-9]\d{7,14}$/.test(digits)) return null;
   const query = text ? '?text=' + encodeURIComponent(text) : '';
   return 'https://wa.me/' + digits + query;
 }
 
 export function imageURL(url, width = 1200) {
-  if (!url) return '/images/new-collection-2.jpg';
+  if (!url) return '/images/new-collection-2-960.webp';
   if (url.startsWith('https://cdn.sanity.io/')) {
     const sep = url.includes('?') ? '&' : '?';
-    return url + sep + 'w=' + width + '&auto=format&q=88';
+    return url + sep + 'w=' + width + '&auto=format&fit=max&q=76';
   }
   return safeURL(url);
 }
@@ -58,11 +58,11 @@ export function normalizeGallery(p) {
     .filter(Boolean);
 }
 
-const SANITY_WIDTHS = [400, 800, 1200, 1600];
+const SANITY_WIDTHS = [120, 240, 400, 600, 800, 1200, 1600];
 const DEFAULT_SIZES = '(max-width: 640px) 100vw, (max-width: 1100px) 50vw, 33vw';
 
 // Sanity can resize on its CDN, so let the browser pick a width instead of always loading 1200px.
-function srcsetAttr(url, sizes) {
+export function srcsetAttr(url, sizes) {
   if (!url || !url.startsWith('https://cdn.sanity.io/')) return '';
   return (
     ' srcset="' +
@@ -234,6 +234,10 @@ export function portableText(blocks) {
   return html.join('');
 }
 
+export function canBuy(p) {
+  return p && Number.isInteger(p.price) && p.price > 0 && p.stockStatus !== 'sold-out' && p.stockQuantity !== 0;
+}
+
 export function productCard(p, {showSubtitle = false} = {}) {
   const soldOut = p.stockStatus === 'sold-out' || p.stockQuantity === 0;
   const premium = p.collection === 'velvet';
@@ -251,7 +255,7 @@ export function productCard(p, {showSubtitle = false} = {}) {
     '" data-link data-flip-id="product-' +
     escapeHTML(p.slug) +
     '">' +
-    photo(p) +
+    photo(p, {sizes: p.crop ? '(max-width: 750px) 144vw, 75vw' : showSubtitle ? DEFAULT_SIZES : '(max-width: 750px) 48vw, 25vw'}) +
     (badgeText
       ? '<span class="product-label' +
         (hasDiscount ? ' product-label--discount' : '') +
@@ -282,11 +286,12 @@ export function productCard(p, {showSubtitle = false} = {}) {
     '"></span>' +
     (urgencyText ? '<span class="card-urgency">' + escapeHTML(urgencyText) + '</span>' : '') +
     '</span>' +
-    '<a href="/products/' +
+    (canBuy(p) ? '<button class="quick-add" data-add="' + escapeHTML(p.id) + '">+ Add to cart</button>' :
+      '<a href="/products/' +
         escapeHTML(p.slug) +
         '" data-link class="quick-add">' +
         (soldOut ? 'View piece' : premium ? 'Explore velvet' : 'Discover piece') +
-        '</a>' +
+        '</a>') +
     '</div></article>'
   );
 }

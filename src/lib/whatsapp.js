@@ -6,7 +6,7 @@ import {money, whatsappURL} from './ui.js';
 
 export const MAX_ORDER_QUANTITY = 10;
 
-/** "+92 331 8731586" style display for a Pakistani number; other numbers as +digits. */
+/** "+92 346 1263386" style display for a Pakistani number; other numbers as +digits. */
 export function formatPhone(number) {
   const digits = String(number || '').replace(/\D+/g, '');
   if (!digits) return '';

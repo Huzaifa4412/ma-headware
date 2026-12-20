@@ -301,12 +301,12 @@ const rawProducts = [
       promoCode: 'MA20',
       endsAt: null,
     },
-    image: '/images/editorial-3.jpg',
+    image: '/images/editorial-3-960.webp',
     crop: p.id,
-    gallery: ['/images/editorial-3.jpg', '/images/new-collection-4.jpg', '/images/new-collection-3.jpg'],
+    gallery: ['/images/editorial-3-960.webp', '/images/new-collection-4.jpg', '/images/new-collection-3.jpg'],
     images: [
       {
-        url: '/images/editorial-3.jpg',
+        url: '/images/editorial-3-960.webp',
         alt: p.name + ' — ' + p.colour + ' studio crop',
         caption: 'White crown paired with a ' + p.label.toLowerCase() + ' contrasting brim',
         isPrimary: true,
@@ -417,7 +417,7 @@ export const storeSettings = {
   currency: 'PKR',
   instagram: 'https://www.instagram.com/ma_headware/',
   // Orders come in on WhatsApp. Studio's store settings can override this number.
-  whatsappNumber: '+92 331 8731586',
+  whatsappNumber: '+92 346 1263386',
   supportEmail: '',
   shippingCharge: null,
   paymentMethods: [

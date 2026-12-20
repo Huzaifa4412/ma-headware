@@ -2,6 +2,8 @@
 
 Static Vite storefront built with HTML, CSS and JavaScript. Sanity Studio manages the live public catalogue.
 
+Shoppers can save available caps in a local cart, enter delivery details, choose a payment preference and review the order. Checkout opens a WhatsApp draft. The shopper sends it and MA Headware confirms stock, shipping and payment in chat. The static build does not record orders or collect payment. Only product IDs and quantities persist in local storage.
+
 ## Open locally
 
 Storefront: http://127.0.0.1:5174

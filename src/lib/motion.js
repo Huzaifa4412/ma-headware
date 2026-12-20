@@ -180,20 +180,7 @@ export function initRouteMotion({ path = '/', flipState = null, flipId = null } 
 
         const heroTl = gsap.timeline({ defaults: { ease: 'expo.out' } });
 
-        if (stageFrame.length) {
-          heroTl.fromTo(
-            stageFrame,
-            { clipPath: 'inset(0% 0% 100% 0%)' },
-            {
-              clipPath: 'inset(0% 0% 0% 0%)',
-              duration: 0.9,
-              ease: 'expo.out',
-              clearProps: 'clipPath',
-            },
-            0
-          );
-        }
-
+        heroTl.timeScale(1.8);
         if (stageImg.length) {
           heroTl.fromTo(
             stageImg,
@@ -240,7 +227,7 @@ export function initRouteMotion({ path = '/', flipState = null, flipId = null } 
       }
 
       // 3. Batched GPU reveal for editorial cards and sections
-      const revealEls = gsap.utils.toArray('[data-reveal]');
+      const revealEls = gsap.utils.toArray('[data-reveal]:not(.product-card):not(.velvet-card)');
       if (revealEls.length) {
         gsap.set(revealEls, { autoAlpha: 0, y: 22 });
         ScrollTrigger.batch(revealEls, {

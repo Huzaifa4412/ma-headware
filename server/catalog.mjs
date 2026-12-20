@@ -18,8 +18,8 @@ const client = projectId
       token: browser ? undefined : process.env.SANITY_API_READ_TOKEN || undefined,
       // The client's default timeout is 5 minutes, which would keep the loading
       // screen up that long on a stalled request.
-      timeout: 8000,
-      maxRetries: 1,
+      timeout: browser ? 4500 : 8000,
+      maxRetries: browser ? 0 : 1,
     })
   : null;
 
@@ -602,8 +602,12 @@ export function normalizeCatalogData(data, source = 'local') {
 }
 
 function localCatalog() {
+  // A network outage must not make seed stock and prices orderable.
+  const products = browser
+    ? seedProducts.map(p => ({...p, price: null, stockQuantity: null, urgency: null}))
+    : seedProducts;
   return normalizeCatalogData(
-    {products: seedProducts, collections: seedCollections, settings: defaults},
+    {products, collections: seedCollections, settings: browser ? {...defaults, activePromotion: {enabled:false}} : defaults},
     'local',
   );
 }

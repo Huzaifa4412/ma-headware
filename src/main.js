@@ -5,7 +5,7 @@ import {
   icon,
   safeURL,
   whatsappURL,
-  imageURL,
+  imageURL, canBuy, srcsetAttr,
   normalizeGallery,
   photo,
   stockBadge,
@@ -32,6 +32,8 @@ import {
   shareImageURL,
 } from './lib/seo.js';
 import {clampQuantity, formatPhone, orderLink, pageMessage, sizingLink} from './lib/whatsapp.js';
+
+import {setupCheckout} from './lib/checkout.js';
 
 const $ = (selector) => document.querySelector(selector);
 const PDP_IMAGE_SIZES = '(max-width: 900px) 100vw, 60vw';
@@ -62,7 +64,7 @@ function openDialog(dialog) {
   previousFocus = document.activeElement;
   document.querySelector('dialog[open]')?.close();
   dialog.showModal();
-  animateDialogOpen(dialog, 'palette');
+  animateDialogOpen(dialog, dialog.id === 'cart' ? 'drawer' : 'palette');
 }
 
 const pageHeading = (tag, title, copy = '') =>
@@ -115,9 +117,10 @@ function velvetShowcaseCard(p) {
     '<strong>' +
     priceBlock(p) +
     '</strong>' +
+    (canBuy(p) ? '<button class="text-link velvet-card-link" data-add="' + e(p.id) + '">+ Add to cart</button>' :
     '<a class="text-link velvet-card-link" href="/products/' +
     e(p.slug) +
-    '" data-link>Explore edition</a>' +
+    '" data-link>Explore edition</a>') +
     '</div></div></article>'
   );
 }
@@ -127,44 +130,44 @@ function getHeroLooks() {
   const mocha = catalog.products.find((p) => p.id === 'velvet-camel');
   return [
     {
-      tabLabel: '01 Royale Burgundy',
+      tabLabel: 'Burgundy',
       tag: 'Edition 01 — Plush Velvet',
       title: royale?.name || 'MA Royale Burgundy',
       meta: 'Black × Burgundy · Metallic gold MA stitch',
       caption: 'Black velvet front crown paired with deep burgundy panels and raised metallic gold embroidery.',
       href: '/products/' + (royale?.slug || 'ma-royale-burgundy'),
       flipSlug: royale?.slug || 'ma-royale-burgundy',
-      stageImage: '/images/velvet-maroon-lifestyle.jpg',
+      stageImage: matchMedia('(max-width: 640px)').matches ? '/images/velvet-maroon-lifestyle-640.webp' : '/images/velvet-maroon-lifestyle-1280.webp',
       stageAlt: 'MA Royale Burgundy velvet cap worn in darkroom lookbook',
-      insetImage: '/images/velvet-maroon-original.jpg',
+      insetImage: '/images/velvet-maroon-original-960.webp',
       insetAlt: 'MA Royale Burgundy studio detail',
-      ctaLabel: 'Explore this piece',
+      ctaLabel: 'Shop this cap',
     },
     {
-      tabLabel: '02 Mocha Luxe',
+      tabLabel: 'Mocha',
       tag: 'Edition 02 — Velvet Atelier',
       title: mocha?.name || 'MA Mocha Luxe',
       meta: 'Sand × Mocha · Raised black MA stitch',
       caption: 'Champagne sand velvet crown paired with warm mocha-brown visor and side panels.',
       href: '/products/' + (mocha?.slug || 'ma-mocha-luxe'),
       flipSlug: mocha?.slug || 'ma-mocha-luxe',
-      stageImage: '/images/new-collection-1.jpg',
+      stageImage: '/images/new-collection-1-960.webp',
       stageAlt: 'MA Mocha Luxe lookbook campaign portrait',
-      insetImage: '/images/velvet-sand-studio.jpg',
+      insetImage: '/images/velvet-sand-studio-960.webp',
       insetAlt: 'MA Mocha Luxe studio cut',
-      ctaLabel: 'Explore this piece',
+      ctaLabel: 'Shop this cap',
     },
     {
-      tabLabel: '03 Signature',
+      tabLabel: 'Signature',
       tag: 'Edition 03 — Cotton Twill',
       title: 'The Signature Collection',
       meta: 'Midnight, Monochrome, Sandstone & Forest Edge',
       caption: 'Four original two-tone cotton twill silhouettes shaped for effortless everyday rotation.',
       href: '/collections/signature',
       flipSlug: '',
-      stageImage: '/images/new-collection-4.jpg',
+      stageImage: '/images/new-collection-4-960.webp',
       stageAlt: 'The Signature Collection four two-tone caps',
-      insetImage: '/images/new-collection-3.jpg',
+      insetImage: '/images/new-collection-3-960.webp',
       insetAlt: 'Signature cap styled for everyday wear',
       ctaLabel: 'View originals',
     },
@@ -196,7 +199,7 @@ function home() {
     '</div>';
 
   return (
-    '<section class="hero">' +
+    '<section class="hero" data-look="' + idx + '">' +
     '<div class="hero-editorial">' +
     '<div class="hero-editorial-top">' +
     '<p class="atelier-tag atelier-tag--gold" id="hero-look-tag"><span class="atelier-rule"></span>' +
@@ -220,8 +223,8 @@ function home() {
     '</div>' +
     '</div>' +
     '<h1>' +
-    '<span class="hero-title-mask"><span class="hero-title-line">A new texture.</span></span>' +
-    '<span class="hero-title-mask"><span class="hero-title-line hero-title-line--gold">Same statement.</span></span>' +
+    '<span class="hero-title-mask"><span class="hero-title-line">Wear your</span></span>' +
+    '<span class="hero-title-mask"><span class="hero-title-line hero-title-line--gold">statement.</span></span>' +
     '</h1>' +
     '<p class="hero-lead" id="hero-look-caption">' +
     e(look.caption) +
@@ -292,10 +295,10 @@ function home() {
       : '') +
     '<section class="section collection-intro"><div class="section-heading"><div><p class="atelier-tag">Two material studies</p><h2>Find your texture.</h2></div><a class="text-link" href="/shop" data-link>Shop all caps</a></div>' +
     '<div class="collection-bento">' +
-    '<a class="collection-tile collection-tile--featured collection-tile--premium" href="/collections/velvet" data-link data-reveal><img src="/images/velvet-maroon-original.jpg" alt="MA premium velvet caps: MA Royale Burgundy and MA Mocha Luxe" loading="lazy"><div><span><small>01 — Plush Velvet</small><strong>The Velvet Collection</strong></span>' +
+    '<a class="collection-tile collection-tile--featured collection-tile--premium" href="/collections/velvet" data-link data-reveal><img src="/images/velvet-maroon-original-960.webp" alt="MA premium velvet caps: MA Royale Burgundy and MA Mocha Luxe" loading="lazy"><div><span><small>01 — Plush Velvet</small><strong>The Velvet Collection</strong></span>' +
     icon('diagonal') +
     '</div></a>' +
-    '<a class="collection-tile" href="/collections/signature" data-link data-reveal><img src="/images/new-collection-4.jpg" alt="Original MA caps: MA Midnight, MA Monochrome, MA Sandstone and MA Forest Edge" loading="lazy"><div><span><small>02 — Cotton Twill</small><strong>The Signature Collection</strong></span>' +
+    '<a class="collection-tile" href="/collections/signature" data-link data-reveal><img src="/images/new-collection-4-960.webp" alt="Original MA caps: MA Midnight, MA Monochrome, MA Sandstone and MA Forest Edge" loading="lazy"><div><span><small>02 — Cotton Twill</small><strong>The Signature Collection</strong></span>' +
     icon('diagonal') +
     '</div></a>' +
     '</div></section>' +
@@ -303,7 +306,7 @@ function home() {
     classics.map(productCard).join('') +
     '</div></section>' +
     '<section class="story" id="our-story">' +
-    '<div class="story-media"><div class="story-photo"><img src="/images/new-collection-5.jpg" alt="MA Forest Edge cap worn with a forest green hoodie" loading="lazy" data-parallax="10"></div></div>' +
+    '<div class="story-media"><div class="story-photo"><img src="/images/new-collection-5-960.webp" alt="MA Forest Edge cap worn with a forest green hoodie" loading="lazy" data-parallax="10"></div></div>' +
     '<div class="story-copy">' +
     '<p class="atelier-tag">Our craft</p>' +
     '<h2>A little detail.<br><span>A whole statement.</span></h2>' +
@@ -318,18 +321,18 @@ function home() {
     e(safeURL(catalog.settings.instagram)) +
     '" target="_blank" rel="noopener noreferrer">Follow @ma_headware</a></div>' +
     '<div class="community-viewport"><div class="community-track">' +
-    '<a class="community-frame" href="https://www.instagram.com/ma_headware/p/DgU0l-goqrU/" target="_blank" rel="noopener noreferrer"><img src="/images/new-collection-1.jpg" alt="MA Mocha Luxe portrait" loading="lazy">' +
+    '<a class="community-frame" href="https://www.instagram.com/ma_headware/p/DgU0l-goqrU/" target="_blank" rel="noopener noreferrer"><img src="/images/new-collection-1-960.webp" alt="MA Mocha Luxe portrait" loading="lazy">' +
     icon('diagonal') +
     '</a>' +
-    '<a class="community-frame" href="https://www.instagram.com/ma_headware/p/Df48ObbIf_I/" target="_blank" rel="noopener noreferrer"><img src="/images/new-collection-3.jpg" alt="MA Monochrome cap styled for everyday wear" loading="lazy">' +
+    '<a class="community-frame" href="https://www.instagram.com/ma_headware/p/Df48ObbIf_I/" target="_blank" rel="noopener noreferrer"><img src="/images/new-collection-3-960.webp" alt="MA Monochrome cap styled for everyday wear" loading="lazy">' +
     icon('diagonal') +
     '</a>' +
-    '<a class="community-frame" href="https://www.instagram.com/ma_headware/p/DfmRlAuCG1s/" target="_blank" rel="noopener noreferrer"><img src="/images/new-collection-5.jpg" alt="MA Forest Edge cap styled with a green hoodie" loading="lazy">' +
+    '<a class="community-frame" href="https://www.instagram.com/ma_headware/p/DfmRlAuCG1s/" target="_blank" rel="noopener noreferrer"><img src="/images/new-collection-5-960.webp" alt="MA Forest Edge cap styled with a green hoodie" loading="lazy">' +
     icon('diagonal') +
     '</a>' +
     '<a class="community-frame" href="' +
     e(safeURL(catalog.settings.instagram)) +
-    '" target="_blank" rel="noopener noreferrer"><img src="/images/instagram-1.jpg" alt="MA Headware lookbook archive" loading="lazy">' +
+    '" target="_blank" rel="noopener noreferrer"><img src="/images/instagram-1-960.webp" alt="MA Headware lookbook archive" loading="lazy">' +
     icon('diagonal') +
     '</a>' +
     '</div></div></section>' +
@@ -441,8 +444,8 @@ function shopPage(collectionKey) {
         '"><div>' +
         pageHeading(e(collectionTag(c)), e(c.title), e(c.description)) +
         '</div><div class="collection-cover-media"><img src="' +
-        e(imageURL(c.image)) +
-        '" alt="' +
+        e(imageURL(c.image)) + '"' + srcsetAttr(c.image, WIDE_IMAGE_SIZES) +
+        ' alt="' +
         e(c.imageAlt || c.title) +
         '"></div></div>'
       : pageHeading(
@@ -515,8 +518,8 @@ function shopPage(collectionKey) {
               '<a class="collection-crosslink" href="/collections/' +
               e(other.key) +
               '" data-link data-reveal><img src="' +
-              e(imageURL(other.image)) +
-              '" alt="' +
+              e(imageURL(other.image)) + '"' + srcsetAttr(other.image, WIDE_IMAGE_SIZES) +
+        ' alt="' +
               e(other.imageAlt || other.title) +
               '" loading="lazy"><div><small>' +
               e(collectionTag(other)) +
@@ -685,6 +688,7 @@ async function productPage(slug, version) {
     orderLink(catalog.settings.whatsappNumber, p, {quantity: 1, url: productPageURL, settings: catalog.settings}) ||
     catalog.settings.instagram;
   const sizingHref = sizingLink(catalog.settings.whatsappNumber, p, productPageURL) || catalog.settings.instagram;
+  const cartButton = '<button class="button primary" data-pdp data-add="' + e(p.id) + '">Add to cart ' + icon('bag') + '</button>';
   const orderLabel = soldOut ? 'Ask about a restock' : p.price === null ? 'Ask the price on WhatsApp' : 'Order on WhatsApp';
   const primaryItem = galleryItems[0] || {url: p.image, alt: p.name + ' — ' + p.colour, caption: '', crop: p.crop};
   const pdpData = {product: p, galleryItems, collection, variants, relatedProducts: related};
@@ -824,13 +828,15 @@ async function productPage(slug, version) {
         '<button type="button" data-qty-step="-1" aria-label="Decrease quantity">−</button>' +
         '<span id="pdp-qty" aria-live="polite">1</span>' +
         '<button type="button" data-qty-step="1" aria-label="Increase quantity">+</button></div>') +
-    '<a class="button primary" data-wa-order href="' +
+    (canBuy(p) ? cartButton : '') +
+    '</div>' +
+    '<a class="text-link order-direct" data-wa-order href="' +
     e(safeURL(orderHref)) +
     '" target="_blank" rel="noopener noreferrer">' +
     e(orderLabel) +
     ' ' +
     icon('whatsapp') +
-    '</a></div>' +
+    '</a>' +
     '<p class="pdp-order-note">Opens WhatsApp with this cap, quantity and price already written. MA Headware replies to confirm availability and the delivery charge.</p>' +
     '<div class="pdp-service"><span>' +
     icon('truck') +
@@ -869,13 +875,13 @@ async function productPage(slug, version) {
     priceBlock(p) +
     (!soldOut && p.urgency?.enabled && p.urgency?.badgeText ? ' · ' + e(p.urgency.badgeText) : '') +
     '</span></div>' +
-    '<a class="button primary" data-wa-order href="' +
+    (canBuy(p) ? cartButton : '<a class="button primary" data-wa-order href="' +
     e(safeURL(orderHref)) +
     '" target="_blank" rel="noopener noreferrer">' +
     (soldOut ? 'Ask' : 'Order') +
     ' ' +
     icon('whatsapp') +
-    '</a>' +
+    '</a>') +
     '</div>' +
     (related.length
       ? '<section class="section related"><div class="section-heading"><div><p class="atelier-tag">More from the atelier</p><h2>Also in rotation.</h2></div><a href="/shop" data-link class="text-link">All caps</a></div><div class="product-grid">' +
@@ -943,7 +949,7 @@ function information(path) {
         ],
         [
           'Your browser',
-          'This catalogue does not collect payment or delivery details. Order buttons open WhatsApp with the product details written in; anything you send there, such as your name and address, goes through WhatsApp to MA Headware.',
+          'Your cart stores product IDs and quantities in this browser. Checkout opens WhatsApp with your order and delivery details in the link. Send the message to share your order with MA Headware. We do not collect card details.',
         ],
         [
           'Questions or removal requests',
@@ -1125,7 +1131,10 @@ async function render({flipState = null, flipId = null} = {}) {
 
   if (version !== routeVersion) return;
   cleanupRouteMotion();
-  $('#main').innerHTML = html;
+  const offline = catalog.source === 'local'
+    ? '<p class="catalog-notice" role="status">Live prices and cart are temporarily unavailable. <button data-retry>Retry</button></p>'
+    : '';
+  $('#main').innerHTML = offline + html;
   updateSeo(routeSeo, forceNoIndex);
   updateWhatsAppLinks(path, {collection: routeCollection, product: currentPdp?.product});
   startCountdown();
@@ -1226,6 +1235,7 @@ document.addEventListener('click', async (event) => {
     const heroEl = $('.hero');
     if (look && heroEl) {
       activeHeroLook = nextIdx;
+      heroEl.dataset.look = nextIdx;
       document.querySelectorAll('[data-hero-look]').forEach((b) => {
         const active = b === button;
         b.classList.toggle('is-active', active);
@@ -1355,6 +1365,7 @@ initHeaderScrollState($('.header'));
 
 try {
   catalog = await getCatalog();
+  if (catalog.source !== 'local') setupCheckout(catalog, openDialog, () => pdpQuantity);
   await render();
 } catch (error) {
   $('#main').innerHTML =

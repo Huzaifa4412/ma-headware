@@ -15,6 +15,18 @@
   <meta property="og:image:alt" content="MA Headware velvet and signature caps">
   <meta name="twitter:card" content="summary_large_image">
   <!-- seo:end -->
+  <link rel="preconnect" href="https://cdn.sanity.io">
+  <link rel="preconnect" href="https://g139r3fw.apicdn.sanity.io">
+  <script>
+    if (location.pathname === '/') {
+      const preload = document.createElement('link');
+      preload.rel = 'preload';
+      preload.as = 'image';
+      preload.href = matchMedia('(max-width: 640px)').matches
+        ? '/images/velvet-maroon-lifestyle-640.webp' : '/images/velvet-maroon-lifestyle-1280.webp';
+      document.head.append(preload);
+    }
+  </script>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -55,6 +67,7 @@
     </nav>
     <div class="header-actions">
       <button class="icon-button" id="search-open" aria-label="Search caps"><svg><use href="#search"/></svg></button>
+      <button class="bag-button" id="cart-open" aria-haspopup="dialog" disabled><svg aria-hidden="true"><use href="#bag"/></svg><span class="bag-label">Cart</span><span id="bag-count" aria-live="polite">0</span></button>
       <button class="menu-button icon-button" id="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="navigation"><span></span><span></span></button>
     </div>
   </header>
@@ -97,6 +110,24 @@
       <span>Wear your statement.</span>
     </div>
   </footer>
+  <dialog id="cart" class="bag-dialog" aria-labelledby="cart-title">
+    <div class="dialog-heading">
+      <h2 id="cart-title" tabindex="-1">Your cart</h2>
+      <button class="icon-button" data-close aria-label="Close cart"><svg><use href="#close"/></svg></button>
+    </div>
+    <div id="bag-items"></div>
+    <form id="delivery" method="dialog" hidden>
+      <label>Full name<input required name="customer" autocomplete="name" maxlength="80" pattern=".*\S.*"></label>
+      <label>Mobile number<input required type="tel" autocomplete="tel" name="phone" placeholder="03XX XXXXXXX" pattern="(?:0|\+?92) *3[0-9]{2} *[0-9]{7}" title="Use 03XX XXXXXXX or +92 3XX XXXXXXX"></label>
+      <label>City<input required name="city" autocomplete="address-level2" maxlength="60" pattern=".*\S.*"></label>
+      <label>Street address<input required name="address" autocomplete="street-address" maxlength="200" pattern=".*\S.*" placeholder="House, street and area"></label>
+      <label>Payment preference<select name="payment" required></select></label>
+      <label>Order notes (optional)<input name="notes" maxlength="180"></label>
+      <p>Review your details before opening WhatsApp. No payment is taken here.</p>
+    </form>
+    <pre hidden></pre>
+    <div id="bag-summary"></div>
+  </dialog>
   <dialog id="search-dialog" class="search-dialog" aria-labelledby="search-title">
     <div class="dialog-heading">
       <div>
